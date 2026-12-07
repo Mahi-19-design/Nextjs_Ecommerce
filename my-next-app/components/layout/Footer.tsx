@@ -104,7 +104,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t border-slate-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>&copy; {new Date().getFullYear()} {STORE_NAME}. All rights reserved.</p>
+          <p>&copy; 2026 {STORE_NAME}. All rights reserved.</p>
           <p>Cash on Delivery available nationwide &middot; 7-day return guarantee</p>
         </div>
       </div>

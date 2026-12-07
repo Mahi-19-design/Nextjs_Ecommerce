@@ -3,12 +3,14 @@ import type { ProductDTO, ProductFilterParams } from "@/types/product";
 import { PRODUCTS_PER_PAGE } from "@/lib/constants";
 import { slugifyCategory } from "@/lib/format";
 
+const BASE_TIMESTAMP_MS = Date.UTC(2026, 11, 1);
+
 // Deterministic initial catalog used for Phase 1 UI before MongoDB service wiring in Phase 2
 export const INITIAL_PRODUCTS: ProductDTO[] = rawProducts.map((p, index) => ({
   ...p,
   _id: `prod-${String(index + 1).padStart(3, "0")}`,
-  createdAt: new Date(Date.now() - index * 86_400_000).toISOString(),
-  updatedAt: new Date(Date.now() - index * 86_400_000).toISOString(),
+  createdAt: new Date(BASE_TIMESTAMP_MS - index * 86_400_000).toISOString(),
+  updatedAt: new Date(BASE_TIMESTAMP_MS - index * 86_400_000).toISOString(),
 }));
 
 export function getCatalogMeta(products: ProductDTO[] = INITIAL_PRODUCTS) {
