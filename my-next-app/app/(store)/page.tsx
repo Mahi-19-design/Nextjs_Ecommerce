@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Truck, Undo2 } from "lucide-react";
 import { STORE_CATEGORIES } from "@/lib/constants";
-import { INITIAL_PRODUCTS } from "@/lib/data/catalog";
+import { getCachedHomeProducts } from "@/lib/data/storefront-cache";
 import { ProductCard } from "@/components/store/ProductCard";
 import { SectionWrapper } from "@/components/store/SectionWrapper";
 
-export default function HomePage() {
-  const activeProducts = INITIAL_PRODUCTS.filter((p) => p.isActive);
-  const featuredProducts = activeProducts.filter((p) => p.isFeatured).slice(0, 4);
-  const newArrivals = activeProducts.slice(0, 4);
+export default async function HomePage() {
+  const { featured: featuredProducts, newest: newArrivals } =
+    await getCachedHomeProducts();
 
   return (
     <div className="space-y-14 pb-16">

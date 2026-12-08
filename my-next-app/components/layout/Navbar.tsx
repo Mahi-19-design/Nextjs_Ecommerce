@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Heart } from "lucide-react";
 import { NavLinks } from "./NavLinks";
 import { CartBadge } from "./CartBadge";
@@ -25,7 +26,9 @@ export function Navbar({ user = null }: NavbarProps) {
               className="h-8 w-auto"
             />
           </Link>
-          <NavLinks />
+          <Suspense fallback={<div className="hidden md:block h-8 w-72" />}>
+            <NavLinks />
+          </Suspense>
         </div>
 
         <div className="flex items-center gap-2">
@@ -38,7 +41,9 @@ export function Navbar({ user = null }: NavbarProps) {
           </Link>
           <CartBadge />
           <UserMenu user={user} />
-          <MobileMenu isLoggedIn={Boolean(user)} />
+          <Suspense fallback={<div className="md:hidden h-9 w-9" />}>
+            <MobileMenu isLoggedIn={Boolean(user)} />
+          </Suspense>
         </div>
       </div>
     </header>

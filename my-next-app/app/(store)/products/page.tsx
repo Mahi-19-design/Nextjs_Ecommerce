@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { queryInitialProducts } from "@/lib/data/catalog";
+import { getCachedProductList } from "@/lib/data/storefront-cache";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductsToolbar } from "@/components/store/ProductsToolbar";
 import type { ProductFilterParams } from "@/types/product";
@@ -30,16 +30,17 @@ async function ProductsCatalogContent({
   const minPrice = minPriceRaw ? Number(minPriceRaw) : undefined;
   const maxPrice = maxPriceRaw ? Number(maxPriceRaw) : undefined;
 
-  const { items, total, page: currentPage, totalPages } = queryInitialProducts({
-    search,
-    category,
-    subCategory,
-    brand,
-    sort,
-    page,
-    minPrice,
-    maxPrice,
-  });
+  const { items, total, page: currentPage, totalPages } =
+    await getCachedProductList({
+      search,
+      category,
+      subCategory,
+      brand,
+      sort,
+      page,
+      minPrice,
+      maxPrice,
+    });
 
   function buildPageHref(targetPage: number) {
     const params = new URLSearchParams();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { STORE_CATEGORIES } from "@/lib/constants";
-import { queryInitialProducts } from "@/lib/data/catalog";
+import { getCachedProductList } from "@/lib/data/storefront-cache";
 import { ProductCard } from "@/components/store/ProductCard";
 
 export async function generateStaticParams() {
@@ -36,7 +36,7 @@ export default async function CategorySlugPage({
     notFound();
   }
 
-  const { items } = queryInitialProducts({
+  const { items } = await getCachedProductList({
     category: category.name,
     subCategory: subCategory?.name ?? "",
     limit: 50,

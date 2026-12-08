@@ -2,23 +2,86 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Star, Truck, ShieldCheck } from "lucide-react";
+import { Star, Truck, ShieldCheck, BadgeCheck } from "lucide-react";
 import {
-  getInitialProductById,
-  getRelatedInitialProducts,
-  INITIAL_PRODUCTS,
-} from "@/lib/data/catalog";
-import { formatPrice, slugifyCategory } from "@/lib/format";
+  getCachedProductById,
+  getCachedRelatedProducts,
+} from "@/lib/data/storefront-cache";
+import { listProducts } from "@/lib/services/product.service";
+import { getReviewsForProduct } from "@/lib/services/review.service";
+import { formatDate, formatPrice, slugifyCategory } from "@/lib/format";
 import { ProductDetailActions } from "@/components/store/ProductDetailActions";
 import { ProductCard } from "@/components/store/ProductCard";
 import type { ProductDTO } from "@/types/product";
 
 export async function generateStaticParams() {
-  return INITIAL_PRODUCTS.slice(0, 6).map((p) => ({ id: p._id }));
+  try {
+    const { items } = await listProducts({ limit: 6 });
+    if (items.length > 0) {
+      return items.map((p) => ({ id: p._id }));
+    }
+  } catch {
+    // DB unavailable during build; return fallback param for Next.js Cache Components validation
+  }
+  return [{ id: "000000000000000000000000" }];
+}
+
+async function ProductReviewsSection({ product }: { product: ProductDTO }) {
+  const reviews = await getReviewsForProduct(product._id);
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Customer Reviews</h2>
+          <p className="text-xs text-slate-500">
+            Only verified buyers with a delivered order can submit a review.
+          </p>
+        </div>
+        <div className="text-sm font-semibold text-slate-800">
+          {product.rating.toFixed(1)} / 5 ({product.numReviews} reviews)
+        </div>
+      </div>
+
+      {reviews.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-500">
+          No customer reviews yet. Be the first verified buyer to review this product.
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-slate-100">
+          {reviews.map((rev) => (
+            <li key={rev._id} className="py-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-900">
+                    {rev.user.name}
+                  </span>
+                  {rev.verifiedPurchase && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                      <BadgeCheck className="h-3 w-3" />
+                      Verified Purchase
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-slate-400">
+                  {formatDate(rev.createdAt)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 text-amber-500 text-xs font-semibold">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <span>{rev.rating} / 5</span>
+              </div>
+              <p className="text-sm text-slate-600">{rev.comment}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 async function RelatedProductsSection({ product }: { product: ProductDTO }) {
-  const related = getRelatedInitialProducts(product, 3);
+  const related = await getCachedRelatedProducts(product);
   if (related.length === 0) return null;
 
   return (
@@ -47,7 +110,7 @@ export default async function ProductDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = getInitialProductById(id);
+  const product = await getCachedProductById(id);
 
   if (!product) {
     notFound();
@@ -57,7 +120,6 @@ export default async function ProductDetailPage({
 
   return (
     <div className="space-y-10">
-      {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
         <Link href="/products" className="hover:text-slate-900">
           Products
@@ -73,7 +135,6 @@ export default async function ProductDetailPage({
         <span className="font-medium text-slate-800 truncate">{product.name}</span>
       </nav>
 
-      {/* Main detail card */}
       <div className="grid grid-cols-1 gap-8 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-2 lg:p-8">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100">
           <Image
@@ -147,23 +208,13 @@ export default async function ProductDetailPage({
         </div>
       </div>
 
-      {/* Reviews Section (connected to MongoDB Review model in Phase 5) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Customer Reviews</h2>
-            <p className="text-xs text-slate-500">
-              Only verified buyers with a delivered order can submit a review.
-            </p>
-          </div>
-          <div className="text-sm font-semibold text-slate-800">
-            {product.rating.toFixed(1)} / 5 ({product.numReviews} reviews)
-          </div>
-        </div>
-        <p className="mt-4 text-sm text-slate-500">
-          Live verified reviews load here once connected to MongoDB in Phase 2 &amp; Phase 5.
-        </p>
-      </section>
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-2xl bg-slate-200" />
+        }
+      >
+        <ProductReviewsSection product={product} />
+      </Suspense>
 
       <Suspense
         fallback={

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { STORE_CATEGORIES } from "@/lib/constants";
-import { INITIAL_PRODUCTS } from "@/lib/data/catalog";
-import { slugifyCategory } from "@/lib/format";
+import { getCachedCategoryCounts } from "@/lib/data/storefront-cache";
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const counts = await getCachedCategoryCounts();
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
       <div>
@@ -18,9 +19,8 @@ export default function CategoriesPage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {STORE_CATEGORIES.map((category) => {
-          const catCount = INITIAL_PRODUCTS.filter(
-            (p) => p.isActive && slugifyCategory(p.category) === category.slug
-          ).length;
+          const catEntry = counts[category.slug];
+          const catCount = catEntry?.total ?? 0;
 
           return (
             <div
@@ -42,12 +42,7 @@ export default function CategoriesPage() {
 
                 <div className="mt-5 space-y-2">
                   {category.subCategories.map((sub) => {
-                    const subCount = INITIAL_PRODUCTS.filter(
-                      (p) =>
-                        p.isActive &&
-                        slugifyCategory(p.category) === category.slug &&
-                        slugifyCategory(p.subCategory) === sub.slug
-                    ).length;
+                    const subCount = catEntry?.subCategories[sub.slug] ?? 0;
 
                     return (
                       <Link
